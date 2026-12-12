@@ -1,0 +1,10 @@
+{
+  "name": "hospital-blood-bank",
+  "private": true,
+  "workspaces": ["client", "server"],
+  "scripts": {
+    "install:all": "npm install",
+    "dev": "npm run dev --workspace server",
+    "test": "npm test --workspace server && npm test --workspace client"
+  }
+}

@@ -1,0 +1,7 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { font-family: Inter, system-ui, sans-serif; color: #172033; background: #f5f7fb; }
+body { margin: 0; }
+button, input, select { font: inherit; }
