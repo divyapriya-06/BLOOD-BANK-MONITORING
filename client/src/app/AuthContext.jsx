@@ -17,7 +17,11 @@ export function AuthProvider({ children }) {
   }
 
   async function logout() {
-    try { await apiClient.post("/auth/logout"); } catch {}
+    try {
+      await apiClient.post("/auth/logout");
+    } catch (error) {
+      if (error.response?.status !== 401) throw error;
+    }
     localStorage.removeItem("blood_bank_token");
     localStorage.removeItem("blood_bank_user");
     setUser(null);

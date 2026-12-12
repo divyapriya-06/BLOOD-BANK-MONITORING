@@ -6,6 +6,13 @@ export function errorHandler(error, req, res, next) {
     });
   }
 
+  if (error?.name === "ValidationError" || error?.name === "CastError") {
+    return res.status(400).json({
+      success: false,
+      error: { code: "VALIDATION_ERROR", message: "Invalid request data." }
+    });
+  }
+
   const status = error.status || 500;
   res.status(status).json({
     success: false,

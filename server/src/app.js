@@ -1,14 +1,16 @@
 import express from "express";
 import cors from "cors";
 import helmet from "helmet";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { getEnv } from "./config/env.js";
 import { User } from "./models/User.js";
 import { Department } from "./models/Department.js";
 import { AuditLog } from "./models/AuditLog.js";
+import { RevokedToken } from "./models/RevokedToken.js";
 import { validate } from "./middleware/validate.js";
 import { authenticate } from "./middleware/authenticate.js";
 import { authorize } from "./middleware/authorize.js";
@@ -35,14 +37,25 @@ export function createApp(options = {}) {
         await AuditLog.create({ action: "LOGIN_FAILED", targetType: "USER", targetId: req.body.identifier, ipAddress: req.ip });
         return next(new AppError(401, "Invalid credentials.", "INVALID_CREDENTIALS"));
       }
-      const token = jwt.sign({ role: user.role }, env.jwtSecret, { subject: user.id, expiresIn: env.jwtExpiresIn });
+      const token = jwt.sign(
+        { role: user.role, tokenVersion: user.tokenVersion ?? 0 },
+        env.jwtSecret,
+        { subject: user.id, jwtid: randomUUID(), expiresIn: env.jwtExpiresIn, algorithm: "HS256" }
+      );
       await AuditLog.create({ actor: user.id, action: "LOGIN", targetType: "USER", targetId: user.id, ipAddress: req.ip });
       res.json({ success: true, data: { token, user: { id: user.id, name: user.name, identifier: user.identifier, role: user.role, department: user.department } } });
     } catch (error) { next(error); }
   });
 
-  app.post("/api/v1/auth/logout", authenticate(env.jwtSecret), (req, res) => {
-    res.json({ success: true, data: { loggedOut: true } });
+  app.post("/api/v1/auth/logout", authenticate(env.jwtSecret), async (req, res, next) => {
+    try {
+      await RevokedToken.findOneAndUpdate(
+        { jti: req.auth.jti },
+        { jti: req.auth.jti, expiresAt: req.auth.expiresAt },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+      res.json({ success: true, data: { loggedOut: true } });
+    } catch (error) { next(error); }
   });
 
   const userSchema = z.object({
@@ -52,6 +65,20 @@ export function createApp(options = {}) {
     role: z.enum(["ADMIN", "BLOOD_BANK_STAFF", "DEPARTMENT_STAFF", "AUDITOR"]),
     department: z.string().regex(/^[a-f\d]{24}$/i).nullable().optional()
   });
+
+  const validateUserId = (req, res, next) => {
+    if (!/^[a-f\d]{24}$/i.test(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid request data.",
+          details: { fieldErrors: { id: ["Invalid identifier."] }, formErrors: [] }
+        }
+      });
+    }
+    next();
+  };
 
   app.get("/api/v1/users", authenticate(env.jwtSecret), authorize("ADMIN"), async (req, res, next) => {
     try { res.json({ success: true, data: await User.find().select("-passwordHash").populate("department") }); }
@@ -68,7 +95,7 @@ export function createApp(options = {}) {
     } catch (error) { next(error); }
   });
 
-  app.patch("/api/v1/users/:id/deactivate", authenticate(env.jwtSecret), authorize("ADMIN"), async (req, res, next) => {
+  app.patch("/api/v1/users/:id/deactivate", authenticate(env.jwtSecret), authorize("ADMIN"), validateUserId, async (req, res, next) => {
     try {
       const user = await User.findByIdAndUpdate(req.params.id, { active: false }, { new: true }).select("-passwordHash");
       if (!user) throw new AppError(404, "User not found.", "NOT_FOUND");
@@ -77,10 +104,14 @@ export function createApp(options = {}) {
     } catch (error) { next(error); }
   });
 
-  app.post("/api/v1/users/:id/password-reset", authenticate(env.jwtSecret), authorize("ADMIN"), validate(z.object({ password: z.string().min(8).max(128) })), async (req, res, next) => {
+  app.post("/api/v1/users/:id/password-reset", authenticate(env.jwtSecret), authorize("ADMIN"), validateUserId, validate(z.object({ password: z.string().min(8).max(128) })), async (req, res, next) => {
     try {
       const passwordHash = await bcrypt.hash(req.body.password, 12);
-      const user = await User.findByIdAndUpdate(req.params.id, { passwordHash }, { new: true }).select("-passwordHash");
+      const user = await User.findByIdAndUpdate(
+        req.params.id,
+        { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
+        { new: true }
+      ).select("-passwordHash");
       if (!user) throw new AppError(404, "User not found.", "NOT_FOUND");
       await AuditLog.create({ actor: req.user.id, action: "PASSWORD_RESET", targetType: "USER", targetId: user.id });
       res.json({ success: true, data: { id: user.id, passwordReset: true } });
