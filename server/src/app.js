@@ -52,7 +52,7 @@ export function createApp(options = {}) {
       await RevokedToken.findOneAndUpdate(
         { jti: req.auth.jti },
         { jti: req.auth.jti, expiresAt: req.auth.expiresAt },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
+        { upsert: true, setDefaultsOnInsert: true }
       );
       res.json({ success: true, data: { loggedOut: true } });
     } catch (error) { next(error); }
@@ -97,7 +97,11 @@ export function createApp(options = {}) {
 
   app.patch("/api/v1/users/:id/deactivate", authenticate(env.jwtSecret), authorize("ADMIN"), validateUserId, async (req, res, next) => {
     try {
-      const user = await User.findByIdAndUpdate(req.params.id, { active: false }, { new: true }).select("-passwordHash");
+      const user = await User.findByIdAndUpdate(
+        req.params.id,
+        { active: false },
+        { returnDocument: "after" }
+      ).select("-passwordHash");
       if (!user) throw new AppError(404, "User not found.", "NOT_FOUND");
       await AuditLog.create({ actor: req.user.id, action: "USER_DEACTIVATED", targetType: "USER", targetId: user.id });
       res.json({ success: true, data: user });
@@ -110,7 +114,7 @@ export function createApp(options = {}) {
       const user = await User.findByIdAndUpdate(
         req.params.id,
         { $set: { passwordHash }, $inc: { tokenVersion: 1 } },
-        { new: true }
+        { returnDocument: "after" }
       ).select("-passwordHash");
       if (!user) throw new AppError(404, "User not found.", "NOT_FOUND");
       await AuditLog.create({ actor: req.user.id, action: "PASSWORD_RESET", targetType: "USER", targetId: user.id });

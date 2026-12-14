@@ -31,7 +31,7 @@ import { Department } from "../models/Department.js";
 import { AuditLog } from "../models/AuditLog.js";
 import { RevokedToken } from "../models/RevokedToken.js";
 
-const secret = "administration-test-secret-at-least-32-characters";
+const secret = "6a1e2b9c4d7f0a3e8b5c1d9f2a6e4c7083b1d5f9a2c6e0b47d3f8a1c5e9b6204";
 const adminId = "507f1f77bcf86cd799439011";
 const bloodBankId = "507f1f77bcf86cd799439012";
 const departmentStaffId = "507f1f77bcf86cd799439015";
@@ -154,7 +154,11 @@ describe("administration APIs", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.active).toBe(false);
-    expect(User.findByIdAndUpdate).toHaveBeenCalledWith(userId, { active: false }, { new: true });
+    expect(User.findByIdAndUpdate).toHaveBeenCalledWith(
+      userId,
+      { active: false },
+      { returnDocument: "after" }
+    );
   });
 
   it("rejects malformed user IDs as validation errors", async () => {

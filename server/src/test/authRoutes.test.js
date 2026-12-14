@@ -27,7 +27,7 @@ import { User } from "../models/User.js";
 import { AuditLog } from "../models/AuditLog.js";
 import { RevokedToken } from "../models/RevokedToken.js";
 
-const secret = "auth-routes-test-secret-with-at-least-32-characters";
+const secret = "93b5e7d1024c68af3e9b5d71c0a2468f5d1e3b7a9c2f4068b4e6d0a1f3c5972e";
 const userId = "507f1f77bcf86cd799439011";
 const previousEnvironment = {};
 
@@ -188,7 +188,7 @@ describe("authentication routes", () => {
     expect(RevokedToken.findOneAndUpdate).toHaveBeenCalledWith(
       { jti: "auth-route-token" },
       expect.objectContaining({ jti: "auth-route-token", expiresAt: expect.any(Date) }),
-      { upsert: true, new: true, setDefaultsOnInsert: true }
+      { upsert: true, setDefaultsOnInsert: true }
     );
 
     RevokedToken.exists.mockResolvedValue({ jti: "auth-route-token" });
