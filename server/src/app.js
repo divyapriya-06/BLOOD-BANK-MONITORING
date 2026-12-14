@@ -16,14 +16,32 @@ import { authenticate } from "./middleware/authenticate.js";
 import { authorize } from "./middleware/authorize.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { AppError } from "./shared/errors.js";
+import { createDonorRouter } from "./routes/donors.js";
+import { createScreeningRouter } from "./routes/screenings.js";
+import { createInventoryRouter } from "./routes/inventory.js";
+import { createRequestRouter } from "./routes/requests.js";
+import { createAllocationRouter } from "./routes/allocations.js";
+import { createIssueRouter } from "./routes/issues.js";
+import { createAnalyticsRouter } from "./routes/analytics.js";
 
 export function createApp(options = {}) {
   const env = getEnv();
   const app = express();
+  app.locals.inventoryConfig = {
+    lowStockThreshold: env.inventoryLowStockThreshold,
+    expiryWarningDays: env.inventoryExpiryWarningDays
+  };
   app.disable("x-powered-by");
   app.use(helmet());
   app.use(cors({ origin: env.corsOrigin, credentials: true }));
   app.use(express.json({ limit: "100kb" }));
+  app.use("/api/v1/donors", createDonorRouter(env.jwtSecret));
+  app.use("/api/v1/screenings", createScreeningRouter(env.jwtSecret));
+  app.use("/api/v1/inventory", createInventoryRouter(env.jwtSecret));
+  app.use("/api/v1/requests", createRequestRouter(env.jwtSecret));
+  app.use("/api/v1/allocations", createAllocationRouter(env.jwtSecret));
+  app.use("/api/v1/issues", createIssueRouter(env.jwtSecret));
+  app.use("/api/v1/analytics", createAnalyticsRouter(env.jwtSecret));
 
   app.get("/api/v1/health", (req, res) => res.json({ success: true, data: { status: "ok" } }));
 

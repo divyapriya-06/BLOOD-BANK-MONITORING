@@ -2,6 +2,118 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { font-family: Inter, system-ui, sans-serif; color: #172033; background: #f5f7fb; }
-body { margin: 0; }
-button, input, select { font: inherit; }
+@layer base {
+  :root {
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: #0f172a;
+    background: #faf9f7;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    background-color: #faf9f7;
+    background-image:
+      radial-gradient(at 15% 0%, rgba(190, 18, 60, 0.045) 0px, transparent 50%),
+      radial-gradient(at 88% 10%, rgba(30, 58, 138, 0.04) 0px, transparent 45%);
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+}
+
+@layer components {
+  .ui-card {
+    @apply rounded-2xl border border-slate-200/80 bg-white/95 shadow-card backdrop-blur-sm transition-all duration-300;
+  }
+
+  .ui-card-interactive {
+    @apply ui-card hover:-translate-y-0.5 hover:border-rose-200/80 hover:shadow-card-hover;
+  }
+
+  .ui-input {
+    @apply w-full rounded-xl border border-slate-300/90 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition-all duration-200 placeholder:text-slate-400 hover:border-slate-400 focus:border-rose-600 focus:outline-none focus:ring-4 focus:ring-rose-500/10 disabled:cursor-not-allowed disabled:bg-slate-100;
+  }
+
+  .ui-label {
+    @apply grid gap-1.5 text-sm font-medium text-slate-700;
+  }
+
+  .ui-btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-rose-700 to-rose-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-rose-600 hover:to-rose-800 hover:shadow-glow active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-rose-600 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ui-btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-b from-blue-700 to-blue-800 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:from-blue-600 hover:to-blue-800 hover:shadow-md active:translate-y-0 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-blue-600 focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ui-btn-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm transition-all duration-200 hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-slate-400/40 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ui-btn-danger-outline {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border border-rose-300 bg-white px-3.5 py-2 text-sm font-medium text-rose-700 shadow-sm transition-all duration-200 hover:border-rose-400 hover:bg-rose-50 active:scale-[0.98] focus:outline-none focus:ring-2 focus:ring-rose-500/30 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .ui-table {
+    @apply w-full border-collapse text-left text-sm;
+  }
+
+  .ui-table thead th {
+    @apply border-b border-slate-200 bg-slate-50/90 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-slate-500;
+  }
+
+  .ui-table tbody tr {
+    @apply border-t border-slate-100 transition-colors duration-150 hover:bg-rose-50/35;
+  }
+
+  .ui-table tbody td {
+    @apply px-4 py-3.5 align-middle text-slate-700;
+  }
+
+  .clinical-grid-bg {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+/* Scroll-triggered reveal transitions */
+.reveal-base {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+.reveal-base.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    scroll-behavior: auto;
+  }
+
+  .reveal-base {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

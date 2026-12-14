@@ -55,6 +55,8 @@ const environmentSchema = z.object({
   ),
   JWT_SECRET: jwtSecretSchema,
   JWT_EXPIRES_IN: z.string().trim().min(1).default("15m"),
+  INVENTORY_LOW_STOCK_THRESHOLD: z.coerce.number().int().min(1).max(10000).default(5),
+  INVENTORY_EXPIRY_WARNING_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   CORS_ORIGIN: z.string().url().default("http://localhost:5173")
 });
@@ -73,6 +75,8 @@ export function getEnv(source = process.env) {
     mongoUri: env.MONGODB_URI,
     jwtSecret: env.JWT_SECRET,
     jwtExpiresIn: env.JWT_EXPIRES_IN,
+    inventoryLowStockThreshold: env.INVENTORY_LOW_STOCK_THRESHOLD,
+    inventoryExpiryWarningDays: env.INVENTORY_EXPIRY_WARNING_DAYS,
     port: env.PORT,
     corsOrigin: env.CORS_ORIGIN
   };

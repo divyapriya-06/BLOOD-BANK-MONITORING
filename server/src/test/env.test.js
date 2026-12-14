@@ -12,6 +12,8 @@ describe("getEnv", () => {
       mongoUri: validEnvironment.MONGODB_URI,
       jwtSecret: validEnvironment.JWT_SECRET,
       jwtExpiresIn: "15m",
+      inventoryLowStockThreshold: 5,
+      inventoryExpiryWarningDays: 30,
       port: 5000,
       corsOrigin: "http://localhost:5173"
     });
@@ -30,7 +32,9 @@ describe("getEnv", () => {
     [{ ...validEnvironment, JWT_SECRET: "0f1e2d3c4b5a6978f1e2d3c4b5a697801e2d3c4b5a69780fe2d3c4b5a69780f1" }, "sufficiently varied"],
     [{ ...validEnvironment, JWT_SECRET: "too-short" }, "64 hexadecimal"],
     [{ ...validEnvironment, MONGODB_URI: "https://example.com/db" }, "MongoDB"],
-    [{ ...validEnvironment, PORT: "70000" }, "PORT"]
+    [{ ...validEnvironment, PORT: "70000" }, "PORT"],
+    [{ ...validEnvironment, INVENTORY_LOW_STOCK_THRESHOLD: "0" }, "INVENTORY_LOW_STOCK_THRESHOLD"],
+    [{ ...validEnvironment, INVENTORY_EXPIRY_WARNING_DAYS: "400" }, "INVENTORY_EXPIRY_WARNING_DAYS"]
   ])("rejects invalid configuration", (source, expectedError) => {
     expect(() => getEnv(source)).toThrow(expectedError);
   });
